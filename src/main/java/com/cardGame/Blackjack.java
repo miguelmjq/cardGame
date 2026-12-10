@@ -7,83 +7,128 @@ import java.util.Queue;
 import java.util.Stack;
 
 public class Blackjack {
-	public Stack<Card> deck;
-	public Queue<Card> discard;
 
-	public ArrayList<Card> playerhand = new ArrayList<Card>();
-	public ArrayList<Card> dealerhand = new ArrayList<Card>();
+    public Stack<Card> deck;
+    public Queue<Card> discard;
 
-	// results
-	public static final int pwin = 0;
-	public static final int dwin = 1;
-	public static final int tie = 2;
+    public ArrayList<Card> playerhand = new ArrayList<Card>();
+    public ArrayList<Card> dealerhand = new ArrayList<Card>();
 
-	// constructor
-	public Blackjack() {
-		deck = new Stack<>();
-		discard = new ArrayDeque<>();
+    // Game results
+    public static final int pwin = 0;
+    public static final int dwin = 1;
+    public static final int tie = 2;
 
-		for (Card.Suit s : Card.Suit.values()) {
-			for (int v = 1; v <= 13; v++) {
-				deck.push(new Card(v, s));
-			}
-		}
+    // Constructor
+    public Blackjack() {
 
-		shuffle();
-	}
+        deck = new Stack<>();
+        discard = new ArrayDeque<>();
 
-	public void shuffle() {
+        // Create all 52 cards
+        for (Card.Suit suit : Card.Suit.values()) {
 
-		ArrayList<Card> cards = new ArrayList<>(deck);
-		cards.addAll(discard);
-		Collections.shuffle(cards);
-		deck.clear();
-		discard.clear();
-		deck.addAll(cards);
-	}
+            for (int value = 1; value <= 13; value++) {
 
-	public void reset() {
+                deck.push(new Card(value, suit));
+            }
+        }
 
-		discard.addAll(playerhand);
-		discard.addAll(dealerhand);
-		playerhand.clear();
-		dealerhand.clear();
-	}
+        shuffle();
+    }
 
-	private Card drawCard() {
-		if (deck.empty() && !discard.isEmpty()){
-			shuffle();
-		}
-		return deck.pop();
-	}
+    // Shuffles the deck and adds cards from the discard pile
+    public void shuffle() {
 
-	public int gethandval(int player) {
-		ArrayList<Card> hand = player == 1 ? playerhand:dealerhand;
+        ArrayList<Card> cards = new ArrayList<>(deck);
 
-		int total=0;
-		int ace=0;
+        cards.addAll(discard);
 
-		for (Card c:hand){
-			if (c.value == 1){
-				total += 11;
-				ace++;
-			}
-			else if (c.value >=11){
-				total +=10;
-			}
-			else{
-				total += c.value;
-			}
-		}
-		
-		while (total >21 && ace > 0){
-			total -= 10;
-			ace--;
-		}
-		return total;
-	}
+        Collections.shuffle(cards);
 
-	 public Card hit(int player) {
+        deck.clear();
+        discard.clear();
+
+        deck.addAll(cards);
+    }
+
+    // Moves both hands into the discard pile
+    public void reset() {
+
+        discard.addAll(playerhand);
+        discard.addAll(dealerhand);
+
+        playerhand.clear();
+        dealerhand.clear();
+    }
+
+    // Draws a card from the deck
+    private Card drawCard() {
+
+        // Refill the deck if it is empty
+        if (deck.empty() && !discard.isEmpty()) {
+
+            shuffle();
+        }
+
+        // Make sure cards are available
+        if (deck.empty()) {
+
+            throw new IllegalStateException("no cards");
+        }
+
+        return deck.pop();
+    }
+
+    // Calculates the value of a hand
+    // 0 = Dealer
+    // 1 = Player
+    public int gethandval(int player) {
+
+
+        ArrayList<Card> hand = player == 1 ? playerhand : dealerhand;
+
+        int total = 0;
+        int aces = 0;
+
+        for (Card c : hand) {
+
+            // Ace initially counts as 11
+            if (c.value == 1) {
+
+                total += 11;
+                aces++;
+
+            }
+
+            // Jack, Queen, and King count as 10
+            else if (c.value >= 11 && c.value <= 13) {
+
+                total += 10;
+
+            }
+
+            // Number cards keep their value
+            else {
+
+                total += c.value;
+            }
+        }
+
+        // Change Aces from 11 to 1 if the hand exceeds 21
+        while (total > 21 && aces > 0) {
+
+            total -= 10;
+            aces--;
+        }
+
+        return total;
+    }
+
+    // Draws a card for the selected player
+    // 0 = Dealer
+    // 1 = Player
+    public Card hit(int player) {
 
 
         ArrayList<Card> hand = player == 1 ? playerhand : dealerhand;
@@ -95,52 +140,73 @@ public class Blackjack {
         return c;
     }
 
-	public int stand() {
+    // Dealer plays and determines the winner
+    public int stand() {
+
         int result;
 
+        // Player loses if their hand exceeds 21
         if (gethandval(1) > 21) {
 
             result = dwin;
 
         } else {
 
+            // Dealer draws until reaching at least 17
             while (gethandval(0) < 17) {
 
                 dealerhand.add(drawCard());
             }
 
+            // Dealer loses if their hand exceeds 21
             if (gethandval(0) > 21) {
 
                 result = pwin;
 
             }
 
+            // Player has the higher hand
             else if (gethandval(1) > gethandval(0)) {
 
                 result = pwin;
 
             }
 
+            // Dealer has the higher hand
             else if (gethandval(0) > gethandval(1)) {
 
                 result = dwin;
 
             }
 
+            // Both hands are equal
             else {
 
                 result = tie;
             }
         }
 
+        // Do not reset here.
+        // The GUI needs the hands to display the final cards.
+
         return result;
-	}
+    }
 
-	public int getDealVal() {
-		return gethandval(0);
-	}
+    // Returns the dealer's hand value
+    public int getDealVal() {
 
-	public int getPlayVal() {
-		return gethandval(1);
-	}
+        return gethandval(0);
+    }
+
+    // Returns the player's hand value
+    public int getPlayVal() {
+
+        return gethandval(1);
+    }
+
+    // Checks whether all cards have been used
+    public boolean isempt() {
+
+        return deck.isEmpty() && discard.isEmpty();
+    }
 }
